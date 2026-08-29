@@ -1,27 +1,72 @@
-import type {
-  ElementStyle,
-  ViewportScope,
-} from "./element";
+import type { ElementStyle } from "@/types/element";
+
+/* ==========================================================
+   AI PROPOSAL
+========================================================== */
+
+export type AIProposalType =
+  | "update_props"
+  | "update_style"
+  | "move_element"
+  | "resize_element"
+  | "unknown";
+
+export interface AIProposal {
+  id: string;
+
+  type: AIProposalType;
+
+  elementId: string;
+
+  viewport: "desktop" | "tablet" | "mobile";
+
+  reason: string;
+
+  before: {
+    props?: Record<string, unknown>;
+    style?: Record<string, unknown>;
+  };
+
+  after: {
+    props?: Record<string, unknown>;
+    style?: Partial<ElementStyle>;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+  };
+
+  baseRevision: number;
+}
+
+/* ==========================================================
+   EDIT SOURCE
+========================================================== */
 
 export type EditSource =
   | "manual"
-  | "code"
   | "ai"
-  | "restore";
+  | "drag"
+  | "resize"
+  | "property"
+  | "code"
+  | "system";
 
-export interface EditCommand {
-  id: string;
+/* ==========================================================
+   EDIT COMMAND
+========================================================== */
 
-  source: EditSource;
+export type EditCommand = {
+  type:
+    | "update_props"
+    | "update_style"
+    | "move_element"
+    | "resize_element";
 
   targetIds: string[];
-
-  viewport: ViewportScope;
-
-  baseRevision: number;
 
   changes: {
     props?: Record<string, unknown>;
     style?: Partial<ElementStyle>;
   };
-}
+};

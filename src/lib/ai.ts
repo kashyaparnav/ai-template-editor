@@ -10,9 +10,13 @@ export type AIProposalType =
 
 export interface AIProposal {
   id: string;
+
   type: AIProposalType;
+
   elementId: string;
+
   viewport: "desktop" | "tablet" | "mobile";
+
   reason: string;
 
   before: {
@@ -23,8 +27,10 @@ export interface AIProposal {
   after: {
     props?: Record<string, unknown>;
     style?: Record<string, unknown>;
+
     x?: number;
     y?: number;
+
     width?: number;
     height?: number;
   };
@@ -90,14 +96,11 @@ export function generateAIProposal({
     text.includes("make text")
   ) {
     selectedElements.forEach((element) => {
-      if (
-        typeof element.props.text !== "string"
-      ) {
+      if (typeof element.props.text !== "string") {
         return;
       }
 
-      const currentText =
-        element.props.text;
+      const currentText = element.props.text;
 
       const newText =
         element.type === "heading"
@@ -106,20 +109,28 @@ export function generateAIProposal({
 
       proposals.push({
         id: `${element.id}-content`,
+
         type: "update_props",
+
         elementId: element.id,
+
         viewport,
-        reason: "Rewrite the selected element content.",
+
+        reason:
+          "Rewrite the selected element content.",
+
         before: {
           props: {
             text: currentText,
           },
         },
+
         after: {
           props: {
             text: newText,
           },
         },
+
         baseRevision: element.revision,
       });
     });
@@ -147,25 +158,34 @@ export function generateAIProposal({
 
       proposals.push({
         id: `${element.id}-style`,
+
         type: "update_style",
+
         elementId: element.id,
+
         viewport,
-        reason: "Increase the visual emphasis of the selected element.",
+
+        reason:
+          "Increase the visual emphasis of the selected element.",
+
         before: {
           style: {
             fontSize: currentStyle.fontSize,
             fontWeight: currentStyle.fontWeight,
           },
         },
+
         after: {
           style: {
             fontSize:
               typeof currentStyle.fontSize === "number"
                 ? currentStyle.fontSize + 8
                 : 56,
+
             fontWeight: 700,
           },
         },
+
         baseRevision: element.revision,
       });
     });
@@ -192,23 +212,32 @@ export function generateAIProposal({
 
       proposals.push({
         id: `${element.id}-move-right`,
+
         type: "move_element",
+
         elementId: element.id,
+
         viewport,
-        reason: "Move the selected element 40px to the right.",
+
+        reason:
+          "Move the selected element 40px to the right.",
+
         before: {
           style: {
             x: currentStyle.x,
             y: currentStyle.y,
           },
         },
+
         after: {
           x:
             typeof currentStyle.x === "number"
               ? currentStyle.x + 40
               : 40,
+
           y: currentStyle.y,
         },
+
         baseRevision: element.revision,
       });
     });
@@ -235,23 +264,32 @@ export function generateAIProposal({
 
       proposals.push({
         id: `${element.id}-move-down`,
+
         type: "move_element",
+
         elementId: element.id,
+
         viewport,
-        reason: "Move the selected element 40px downward.",
+
+        reason:
+          "Move the selected element 40px downward.",
+
         before: {
           style: {
             x: currentStyle.x,
             y: currentStyle.y,
           },
         },
+
         after: {
           x: currentStyle.x,
+
           y:
             typeof currentStyle.y === "number"
               ? currentStyle.y + 40
               : 40,
         },
+
         baseRevision: element.revision,
       });
     });
@@ -279,23 +317,32 @@ export function generateAIProposal({
 
       proposals.push({
         id: `${element.id}-resize`,
+
         type: "resize_element",
+
         elementId: element.id,
+
         viewport,
-        reason: "Increase the selected element width.",
+
+        reason:
+          "Increase the selected element width.",
+
         before: {
           style: {
             width: currentStyle.width,
             height: currentStyle.height,
           },
         },
+
         after: {
           width:
             typeof currentStyle.width === "number"
               ? currentStyle.width + 80
               : 400,
+
           height: currentStyle.height,
         },
+
         baseRevision: element.revision,
       });
     });
@@ -310,22 +357,33 @@ export function generateAIProposal({
   return [
     {
       id: "unknown-command",
+
       type: "unknown",
+
       elementId: selectedElements[0].id,
+
       viewport,
+
       reason:
         "I couldn't map this instruction to a supported demo operation.",
+
       before: {},
+
       after: {},
-      baseRevision:
-        selectedElements[0].revision,
+
+      baseRevision: selectedElements[0].revision,
     },
   ];
 }
+
+// ==========================================================
+// LEGACY / COMPATIBILITY HELPER
+// ==========================================================
+
 export function parseAICommand(
   prompt: string,
   template: TemplateModel
-) {
+): AIProposal[] {
   return generateAIProposal({
     template,
     selectedIds: [],

@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import Canvas from "@/components/canvas/Canvas";
 import HistoryPanel from "@/components/editor/HistoryPanel";
 import PropertiesPanel from "@/components/editor/PropertiesPanel";
-
-
+import AIAssistant from "@/components/editor/AIAssistant";
+import type { AICommand } from "@/types/command";
 
 import {
   generateAIProposal,
@@ -128,6 +128,119 @@ export default function EditorShell({
       )
     );
   };
+  
+  const handleApplyAIProposal = (
+  proposal: AIProposal
+) => {
+  const element = template.elements.find(
+    (item) => item.id === proposal.elementId
+  );
+
+  if (!element) {
+    setAIError("Target element no longer exists.");
+    return;
+  }
+
+  if (element.revision !== proposal.baseRevision) {
+    setAIError(
+      "This proposal is stale. Generate a new proposal."
+    );
+    return;
+  }
+
+  const previousTemplate = template;
+
+  setTemplate((current) => {
+    const updatedElements =
+      current.elements.map((item) => {
+        if (item.id !== proposal.elementId) {
+          return item;
+        }
+
+        /* =========================
+           PROPS
+        ========================= */
+
+        let updatedItem = item;
+
+        if (proposal.after.props) {
+          updatedItem = {
+            ...updatedItem,
+            props: {
+              ...updatedItem.props,
+              ...proposal.after.props,
+            },
+          };
+        }
+
+        /* =========================
+           STYLE / POSITION
+        ========================= */
+
+        const styleChanges = {
+          ...(proposal.after.style ?? {}),
+          ...(proposal.after.x !== undefined
+            ? { x: proposal.after.x }
+            : {}),
+          ...(proposal.after.y !== undefined
+            ? { y: proposal.after.y }
+            : {}),
+          ...(proposal.after.width !== undefined
+            ? { width: proposal.after.width }
+            : {}),
+          ...(proposal.after.height !== undefined
+            ? { height: proposal.after.height }
+            : {}),
+        };
+
+        if (Object.keys(styleChanges).length > 0) {
+          if (proposal.viewport === "desktop") {
+            updatedItem = {
+              ...updatedItem,
+              base: {
+                ...updatedItem.base,
+                ...styleChanges,
+              },
+            };
+          } else {
+            updatedItem = {
+              ...updatedItem,
+              overrides: {
+                ...updatedItem.overrides,
+                [proposal.viewport]: {
+                  ...(updatedItem.overrides?.[
+                    proposal.viewport
+                  ] ?? {}),
+                  ...styleChanges,
+                },
+              },
+            };
+          }
+        }
+
+        return {
+          ...updatedItem,
+          revision: updatedItem.revision + 1,
+        };
+      });
+
+    return {
+      ...current,
+      version: current.version + 1,
+      elements: updatedElements,
+    };
+  });
+
+  saveHistory(previousTemplate);
+
+  setAIProposals((current) =>
+    current.filter(
+      (item) => item.id !== proposal.id
+    )
+  );
+
+  setAIError("");
+};
 
   // ==========================================================
   // AI PROPOSAL GENERATION
@@ -313,6 +426,9 @@ export default function EditorShell({
     });
   };
 
+
+
+
   // ==========================================================
   // UNDO
   // ==========================================================
@@ -358,7 +474,41 @@ export default function EditorShell({
   // ==========================================================
   // RENDER
   // ==========================================================
+const handleAICommand = (command: AICommand) => {
+  if (command.type === "update_props") {
+    handleElementChange({
+      props: command.props,
+    });
 
+    return;
+  }
+
+  if (command.type === "update_style") {
+    handleElementChange({
+      style: command.style,
+    });
+
+    return;
+  }
+
+  if (command.type === "move_element") {
+    handleCanvasElementChange(command.elementId, {
+      x: command.x,
+      y: command.y,
+    });
+
+    return;
+  }
+
+  if (command.type === "resize_element") {
+    handleCanvasElementChange(command.elementId, {
+      width: command.width,
+      height: command.height,
+    });
+
+    return;
+  }
+};
   return (
     <div className="flex h-screen min-w-[1280px] flex-col overflow-hidden bg-[#f3f3f3] text-[#222]">
 
