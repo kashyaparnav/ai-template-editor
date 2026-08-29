@@ -67,8 +67,30 @@ export default function EditorShell({
   // SELECTION
   // ==========================================================
 
-  const [selectedId, setSelectedId] =
-    useState<string | null>(null);
+  const [selectedIds, setSelectedIds] =
+  useState<string[]>([]);
+
+  const handleSelect = (
+  elementId: string,
+  additive = false
+) => {
+  setSelectedIds((current) => {
+    // Normal click = only this element
+    if (!additive) {
+      return [elementId];
+    }
+
+    // Ctrl / Cmd / Shift click on selected element = remove it
+    if (current.includes(elementId)) {
+      return current.filter(
+        (id) => id !== elementId
+      );
+    }
+
+    // Add element to current selection
+    return [...current, elementId];
+  });
+};
 
   // ==========================================================
   // HISTORY
@@ -100,19 +122,19 @@ export default function EditorShell({
   // SELECTED ELEMENT
   // ==========================================================
 
-  const selectedElement = useMemo<
-    TemplateElement | null
-  >(() => {
-    if (!selectedId) {
-      return null;
-    }
+  const selectedElement = useMemo<TemplateElement | null>(() => {
+  const firstSelectedId = selectedIds[0];
 
-    return (
-      template.elements.find(
-        (element) => element.id === selectedId
-      ) ?? null
-    );
-  }, [template.elements, selectedId]);
+  if (!firstSelectedId) {
+    return null;
+  }
+
+  return (
+    template.elements.find(
+      (element) => element.id === firstSelectedId
+    ) ?? null
+  );
+}, [template.elements, selectedIds]);
 
   // ==========================================================
   // SAVE HISTORY
@@ -250,22 +272,31 @@ export default function EditorShell({
     setAIError("");
     setAIProposals([]);
 
-    if (!selectedId) {
-      setAIError("Select an element first.");
-      return;
-    }
+    if (selectedIds.length === 0) {
+  return;
+}
 
     if (!aiInstruction.trim()) {
       setAIError("Enter an instruction.");
       return;
     }
 
-    const proposals = generateAIProposal({
-      template,
-      selectedIds: [selectedId],
-      instruction: aiInstruction,
-      viewport,
-    });
+    if (!aiInstruction.trim()) {
+  setAIError("Enter an instruction.");
+  return;
+}
+
+if (selectedIds.length === 0) {
+  setAIError("Select at least one element.");
+  return;
+}
+
+const proposals = generateAIProposal({
+  template,
+  selectedIds,
+  instruction: aiInstruction,
+  viewport,
+});
 
     if (proposals.length === 0) {
       setAIError("No valid proposal could be generated.");
@@ -283,6 +314,11 @@ export default function EditorShell({
     props?: Record<string, unknown>;
     style?: Partial<ElementStyle>;
   }) => {
+    const selectedId = selectedIds[0];
+
+if (!selectedId) {
+  return;
+} 
     if (!selectedId) {
       return;
     }
@@ -622,13 +658,16 @@ const handleAICommand = (command: AICommand) => {
                 <button
                   key={element.id}
                   type="button"
-                  onClick={() =>
-                    setSelectedId(
-                      element.id
-                    )
-                  }
+                 onClick={(event) =>
+                 handleSelect(
+                element.id,
+                event.shiftKey ||
+                 event.ctrlKey ||
+                event.metaKey
+                )
+               }
                   className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs transition ${
-                    selectedId === element.id
+                    selectedIds.includes(element.id)
                       ? "bg-[#fff1ed] text-[#ff5630]"
                       : "text-[#555] hover:bg-[#f5f5f5]"
                   }`}
@@ -670,21 +709,26 @@ const handleAICommand = (command: AICommand) => {
           </div>
 
           <Canvas
-            elements={template.elements}
-            selectedId={selectedId}
-            viewport={viewport}
-            onSelect={setSelectedId}
-            onElementChange={
-              handleCanvasElementChange
-            }
-            onInteractionStart={
-              handleInteractionStart
-            }
-            onInteractionEnd={
-              handleInteractionEnd
-            }
-          />
-
+         elements={template.elements}
+         selectedId={selectedIds[0] ?? null}
+         viewport={viewport}
+         onSelect={(id) => {  
+         if (id) {
+          setSelectedIds([id]);
+         } else {
+          setSelectedIds([]);
+       }
+      }}
+       onElementChange={
+        handleCanvasElementChange
+           }
+        onInteractionStart={
+        handleInteractionStart
+       }
+      onInteractionEnd={
+       handleInteractionEnd
+     }
+     />
         </main>
 
         {/* ==================================================

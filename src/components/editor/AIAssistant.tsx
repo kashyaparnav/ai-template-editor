@@ -40,7 +40,7 @@ export default function AIAssistant({
 
     const generated = generateAIProposal({
       template,
-      selectedIds: [selectedId],
+      selectedIds: selectedId ? [selectedId] : [],
       instruction: value,
       viewport,
     });
